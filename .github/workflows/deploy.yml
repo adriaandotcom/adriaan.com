@@ -87,6 +87,8 @@ jobs:
       - name: Deploy
         env:
           DEPLOY_SSH_KEY: "${{ secrets.DEPLOY_SSH_KEY }}"
+          # The server opens SSH for 30 seconds after a knock on these TCP ports, in order.
+          SSH_KNOCK_PORTS: ${{ secrets.SSH_KNOCK_PORTS }}
           # If server changes keys, update this variable with "ssh-keyscan server.adriaan.company | grep ed25519"
           # Saving the server public key protects against MITM attacks.
           KNOWN_HOSTS: "server.adriaan.company ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFHooiVfZDGg5ubm2UIUyFbvHpKukl11bp1ueKSUnQep"
@@ -95,4 +97,6 @@ jobs:
           echo "$KNOWN_HOSTS" >> ~/.ssh/known_hosts
           echo "$DEPLOY_SSH_KEY" > /tmp/ssh_key
           chmod 600 /tmp/ssh_key
+          # The server drops the knocks, so each attempt times out.
+          curl -s -m 2 -o /dev/null "http://server.adriaan.company:{$SSH_KNOCK_PORTS}" || true
           ssh -i /tmp/ssh_key -T adriaan@server.adriaan.company
